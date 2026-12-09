@@ -9,6 +9,7 @@ import {
   PORTFOLIO_DATE_RANGES,
   setDigestProjectsIncluded,
 } from "@/serverFunctions/portfolio";
+import { PageWatches } from "@/client/features/portfolio/PageWatches";
 import { PageHeader } from "@/client/components/PageHeader";
 import { QueryState } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
@@ -105,6 +106,7 @@ function SitesPage() {
         <Tabs defaultValue="performance">
           <TabsList>
             <TabsTrigger value="performance">Performance</TabsTrigger>
+            <TabsTrigger value="watch">Page changes</TabsTrigger>
             <TabsTrigger value="email">Daily email</TabsTrigger>
           </TabsList>
           <TabsContent value="performance" className="pt-4">
@@ -114,6 +116,9 @@ function SitesPage() {
             >
               {(data) => <SitesTable data={data} />}
             </QueryState>
+          </TabsContent>
+          <TabsContent value="watch" className="pt-4">
+            <PageWatches />
           </TabsContent>
           <TabsContent value="email" className="pt-4">
             <DigestProjects />

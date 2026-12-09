@@ -350,7 +350,12 @@ export default {
     if (controller.cron === PORTFOLIO_DIGEST_CRON) {
       const { sendDailyPortfolioDigest } =
         await import("@/server/features/portfolio/services/dailyDigest");
-      await withPgClient(() => sendDailyPortfolioDigest(env));
+      const { PageWatchService } =
+        await import("@/server/features/portfolio/services/pageWatch");
+      await withPgClient(async () => {
+        await PageWatchService.runAllDailyChecks();
+        await sendDailyPortfolioDigest(env);
+      });
       return;
     }
 

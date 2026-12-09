@@ -1,7 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { DigestSettings } from "@/server/features/portfolio/services/digestSettings";
+import { PageWatchService } from "@/server/features/portfolio/services/pageWatch";
+import { describePageWatch } from "@/server/features/portfolio/services/pageWatchRules";
 import { PortfolioService } from "@/server/features/portfolio/services/PortfolioService";
+import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
 export const PORTFOLIO_DATE_RANGES = [
@@ -47,4 +50,29 @@ export const setDigestProjectsIncluded = createServerFn({ method: "POST" })
       data.projectIds,
       data.included,
     );
+  });
+
+/** Every page change under watch in the workspace, as of the last daily
+ *  check, with the project each belongs to. */
+export const getPageWatches = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .handler(async ({ context }) => {
+    const [watches, projects] = await Promise.all([
+      PageWatchService.list(context.organizationId),
+      ProjectService.listProjects(context.organizationId),
+    ]);
+    const names = new Map(
+      projects.map((project) => [project.id, project.name]),
+    );
+    return watches.map((watch) => ({
+      ...describePageWatch(watch),
+      projectName: names.get(watch.projectId) ?? "Deleted project",
+    }));
+  });
+
+export const removePageWatch = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(z.object({ id: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    await PageWatchService.remove(context.organizationId, data.id);
   });

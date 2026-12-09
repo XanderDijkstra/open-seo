@@ -34,6 +34,10 @@ import {
   instrumentMcpToolInput,
 } from "@/server/mcp/instrumentation";
 import { submitIndexNowUrlsTool } from "@/server/mcp/tools/submit-indexnow-urls";
+import {
+  listPageWatchesTool,
+  watchPageChangeTool,
+} from "@/server/mcp/tools/page-watch-tools";
 import { getBacklinksOverviewTool } from "@/server/mcp/tools/get-backlinks-overview";
 import { getBacklinksProfileTool } from "@/server/mcp/tools/get-backlinks-profile";
 import { getDomainKeywordSuggestionsTool } from "@/server/mcp/tools/get-domain-keyword-suggestions";
@@ -317,6 +321,8 @@ export function registerOpenSeoTools(
   register(getSearchConsolePerformanceTool);
   register(inspectUrlsTool);
   register(submitIndexNowUrlsTool);
+  register(watchPageChangeTool);
+  register(listPageWatchesTool);
   register(listGoogleAnalyticsPropertiesTool);
   register(setGoogleAnalyticsPropertyTool);
   register(getGoogleAnalyticsOrganicLandingPagesTool);

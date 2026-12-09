@@ -1,6 +1,11 @@
 import { sortBy } from "remeda";
 import { GscConnectionRepository } from "@/server/features/gsc/repositories/GscConnectionRepository";
 import { DigestSettings } from "@/server/features/portfolio/services/digestSettings";
+import { PageWatchService } from "@/server/features/portfolio/services/pageWatch";
+import {
+  isPageWatchActive,
+  pageWatchStatus,
+} from "@/server/features/portfolio/services/pageWatchRules";
 import {
   PortfolioService,
   type PortfolioSite,
@@ -96,6 +101,22 @@ export async function sendDailyPortfolioDigest(env: Cloudflare.Env) {
   const baseUrl = await getOptionalEnvValue("BETTER_AUTH_URL");
 
   for (const organizationId of await GscConnectionRepository.listOrganizationIds()) {
+    // Checked just before this email by the same cron.
+    const watches = (await PageWatchService.list(organizationId))
+      .filter((watch) => isPageWatchActive(watch))
+      .map((watch) => ({ ...watch, status: pageWatchStatus(watch) }));
+    const regressed = watches.filter(
+      (watch) => watch.status === "broken" || watch.status === "dropped",
+    );
+    const watchLines = regressed.map(
+      (watch) =>
+        `${watch.url} (${watch.note}, shipped ${watch.shippedAt}): ${[...(watch.liveIssues ?? []), ...(watch.traffic?.alerts ?? [])].join("; ")}`,
+    );
+    const watchSummary =
+      watches.length > 0
+        ? `${watches.length} page change${watches.length === 1 ? "" : "s"} under watch, ${regressed.length} regressed.`
+        : "";
+
     const report = await PortfolioService.listSitePerformance(
       organizationId,
       "last_7_days",
@@ -148,17 +169,23 @@ export async function sendDailyPortfolioDigest(env: Cloudflare.Env) {
       `\n${drops.length > 0 ? dropTitle : `No site ${dropTitle.toLowerCase()}`}`,
       ...drops.map(siteLine),
       ...(others.length > 0 ? ["\nOther sites", ...others.map(siteLine)] : []),
-      ...[quietLine, failedLine, link].filter(Boolean).map((l) => `\n${l}`),
+      ...(watchLines.length > 0
+        ? ["\nPage changes that regressed", ...watchLines]
+        : []),
+      ...[watchSummary, quietLine, failedLine, link]
+        .filter(Boolean)
+        .map((l) => `\n${l}`),
     ].join("\n");
 
     const html = `<div style="background:#eef0f3;padding:24px 12px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111827"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:14px"><tr><td style="padding:22px 24px;background:#111827;border-radius:14px 14px 0 0"><div style="font-size:20px;font-weight:700;color:#ffffff">SEO daily digest</div><div style="margin-top:4px;font-size:13px;color:#c7cbd3">${period}</div></td></tr><tr><td style="padding:20px 18px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${statTile("Clicks", totalClicks.toLocaleString("en-US"), formatChange(totalDelta, previousClicks), changeColor(totalDelta))}${statTile("Dropped", String(drops.length), `of ${connected.length} sites`, drops.length > 0 ? RED : GREY)}${statTile("Growing", String(growing), `of ${connected.length} sites`, growing > 0 ? GREEN : GREY)}</tr></table></td></tr><tr><td style="padding:0 24px 24px">${
       drops.length > 0
         ? siteTable(dropTitle, drops, maxClicks, baseUrl)
         : `<p style="margin:24px 0 0;font-size:14px;color:${GREEN}">No site ${dropTitle.toLowerCase()} this week.</p>`
-    }${siteTable("Other sites", others, maxClicks, baseUrl)}${[
-      quietLine,
-      failedLine,
-    ]
+    }${siteTable("Other sites", others, maxClicks, baseUrl)}${
+      watchLines.length > 0
+        ? `<h2 style="margin:28px 0 10px;font-size:16px;color:${RED}">Page changes that regressed</h2>${watchLines.map((line) => `<p style="margin:8px 0 0;font-size:13px;color:#111827">${escapeHtml(line)}</p>`).join("")}`
+        : ""
+    }${[watchSummary, quietLine, failedLine]
       .filter(Boolean)
       .map(
         (line) =>
@@ -172,9 +199,12 @@ export async function sendDailyPortfolioDigest(env: Cloudflare.Env) {
       to,
       from,
       subject:
-        drops.length > 0
+        (drops.length > 0
           ? `SEO: ${drops.length} site${drops.length === 1 ? "" : "s"} dropped this week`
-          : "SEO: no drops this week",
+          : "SEO: no drops this week") +
+        (regressed.length > 0
+          ? `, ${regressed.length} page change${regressed.length === 1 ? "" : "s"} regressed`
+          : ""),
       text,
       html,
     });
