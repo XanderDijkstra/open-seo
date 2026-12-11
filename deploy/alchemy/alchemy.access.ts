@@ -89,12 +89,16 @@ export const emailAccessGate = (options: {
           ]
         : undefined,
       policies: [allow.policyId],
+      // A 30-day sign-in. Alchemy's default is 24h, which signed browsers and
+      // MCP clients out every day.
+      sessionDuration: "720h",
       // Lets CLI and desktop MCP clients register localhost callbacks.
       // Unset fields (HTTPS redirect URIs, token lifetimes) keep whatever is
       // set in the dashboard.
       oauthConfiguration: options.managedOAuth
         ? {
             enabled: true,
+            grant: { sessionDuration: "720h" },
             dynamicClientRegistration: {
               enabled: true,
               allowAnyOnLocalhost: true,
