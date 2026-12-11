@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
-import { ProjectService } from "@/server/features/projects/services/ProjectService";
+import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 
 // Projects the daily digest email leaves out, per organization. A project is
 // included unless it is listed here, so new projects join the email on their
@@ -18,7 +18,7 @@ async function getExcludedProjectIds(organizationId: string) {
 /** Every project in the organization, with whether the digest includes it. */
 async function listProjects(organizationId: string) {
   const [projects, excluded] = await Promise.all([
-    ProjectService.listProjects(organizationId),
+    ProjectRepository.listProjects(organizationId),
     getExcludedProjectIds(organizationId),
   ]);
   return projects.map((project) => ({
@@ -35,7 +35,7 @@ async function setIncluded(
   included: boolean,
 ) {
   const owned = new Set(
-    (await ProjectService.listProjects(organizationId)).map((p) => p.id),
+    (await ProjectRepository.listProjects(organizationId)).map((p) => p.id),
   );
   const excluded = new Set(
     // Dropping ids of deleted projects keeps the list from growing forever.

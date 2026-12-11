@@ -4,7 +4,7 @@ import { DigestSettings } from "@/server/features/portfolio/services/digestSetti
 import { PageWatchService } from "@/server/features/portfolio/services/pageWatch";
 import { describePageWatch } from "@/server/features/portfolio/services/pageWatchRules";
 import { PortfolioService } from "@/server/features/portfolio/services/PortfolioService";
-import { ProjectService } from "@/server/features/projects/services/ProjectService";
+import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { requireAuthenticatedContext } from "@/serverFunctions/middleware";
 
 export const PORTFOLIO_DATE_RANGES = [
@@ -59,7 +59,7 @@ export const getPageWatches = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const [watches, projects] = await Promise.all([
       PageWatchService.list(context.organizationId),
-      ProjectService.listProjects(context.organizationId),
+      ProjectRepository.listProjects(context.organizationId),
     ]);
     const names = new Map(
       projects.map((project) => [project.id, project.name]),

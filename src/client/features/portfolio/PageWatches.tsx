@@ -12,10 +12,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/client/components/ui/table";
-import {
-  changeClass,
-  formatCount,
-} from "@/client/features/search-performance/SearchPerformanceColumns";
+import { formatCount } from "@/client/features/search-performance/SearchPerformanceColumns";
+import { Spinner } from "@/client/components/optic";
+import { changeClass } from "@/client/features/portfolio/changeFormat";
 
 type Watch = Awaited<ReturnType<typeof getPageWatches>>[number];
 
@@ -47,6 +46,7 @@ export function PageWatches() {
     <QueryState
       query={watchesQuery}
       errorFallback="Failed to load page changes"
+      loading={<Spinner />}
     >
       {(watches) =>
         watches.length === 0 ? (

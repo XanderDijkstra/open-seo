@@ -11,7 +11,7 @@ import {
   previousPeriod,
   sumSearchTotals,
 } from "@/server/features/gsc/searchPerformanceReport";
-import { ProjectService } from "@/server/features/projects/services/ProjectService";
+import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 
 type SiteTotals = ReturnType<typeof sumSearchTotals>;
 
@@ -49,9 +49,9 @@ async function listSitePerformance(
 }> {
   const { startDate, endDate } = resolveDateRange({ dateRange });
   const previous = previousPeriod(startDate, endDate);
-  const projects = (await ProjectService.listProjects(organizationId)).filter(
-    (project) => !excludeProjectIds.includes(project.id),
-  );
+  const projects = (
+    await ProjectRepository.listProjects(organizationId)
+  ).filter((project) => !excludeProjectIds.includes(project.id));
 
   const sites: PortfolioSite[] = [];
   let next = 0;

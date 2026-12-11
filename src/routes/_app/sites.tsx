@@ -10,10 +10,14 @@ import {
   setDigestProjectsIncluded,
 } from "@/serverFunctions/portfolio";
 import { PageWatches } from "@/client/features/portfolio/PageWatches";
-import { PageHeader } from "@/client/components/PageHeader";
+import {
+  PageFrame,
+  PageHead,
+  Spinner,
+  Switch,
+} from "@/client/components/optic";
 import { QueryState } from "@/client/components/QueryState";
 import { Button } from "@/client/components/ui/button";
-import { Switch } from "@/client/components/ui/switch";
 import {
   Tabs,
   TabsContent,
@@ -29,11 +33,13 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import {
-  changeClass,
-  formatClickChange,
   formatCount,
   formatPosition,
 } from "@/client/features/search-performance/SearchPerformanceColumns";
+import {
+  changeClass,
+  formatClickChange,
+} from "@/client/features/portfolio/changeFormat";
 import { pageHead } from "@/client/lib/pageHead";
 
 type DateRange = (typeof PORTFOLIO_DATE_RANGES)[number];
@@ -85,9 +91,9 @@ function SitesPage() {
   });
 
   return (
-    <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <PageHeader
+    <PageFrame
+      head={
+        <PageHead
           title="All sites"
           description="Google Search clicks for every project, against the period before. The biggest drops come first."
           actions={PORTFOLIO_DATE_RANGES.map((range) => (
@@ -102,30 +108,31 @@ function SitesPage() {
             </Button>
           ))}
         />
-
-        <Tabs defaultValue="performance">
-          <TabsList>
-            <TabsTrigger value="performance">Performance</TabsTrigger>
-            <TabsTrigger value="watch">Page changes</TabsTrigger>
-            <TabsTrigger value="email">Daily email</TabsTrigger>
-          </TabsList>
-          <TabsContent value="performance" className="pt-4">
-            <QueryState
-              query={portfolioQuery}
-              errorFallback="Failed to load sites"
-            >
-              {(data) => <SitesTable data={data} />}
-            </QueryState>
-          </TabsContent>
-          <TabsContent value="watch" className="pt-4">
-            <PageWatches />
-          </TabsContent>
-          <TabsContent value="email" className="pt-4">
-            <DigestProjects />
-          </TabsContent>
-        </Tabs>
-      </div>
-    </div>
+      }
+    >
+      <Tabs defaultValue="performance">
+        <TabsList>
+          <TabsTrigger value="performance">Performance</TabsTrigger>
+          <TabsTrigger value="watch">Page changes</TabsTrigger>
+          <TabsTrigger value="email">Daily email</TabsTrigger>
+        </TabsList>
+        <TabsContent value="performance" className="pt-4">
+          <QueryState
+            query={portfolioQuery}
+            errorFallback="Failed to load sites"
+            loading={<Spinner />}
+          >
+            {(data) => <SitesTable data={data} />}
+          </QueryState>
+        </TabsContent>
+        <TabsContent value="watch" className="pt-4">
+          <PageWatches />
+        </TabsContent>
+        <TabsContent value="email" className="pt-4">
+          <DigestProjects />
+        </TabsContent>
+      </Tabs>
+    </PageFrame>
   );
 }
 
@@ -251,7 +258,11 @@ function DigestProjects() {
   });
 
   return (
-    <QueryState query={projectsQuery} errorFallback="Failed to load projects">
+    <QueryState
+      query={projectsQuery}
+      errorFallback="Failed to load projects"
+      loading={<Spinner />}
+    >
       {(projects) => (
         <DigestProjectList
           projects={projects}
